@@ -245,13 +245,15 @@ public static class Rich
             foreach (var x in p.Pieces)
             {
                 rtf.Append('{');
+                int start = rtf.Length;
                 if (x.B) rtf.Append("\\b");
                 if (x.I) rtf.Append("\\i");
                 if (x.U) rtf.Append("\\ul");
                 if (x.Size is > 0 and < 200) rtf.Append("\\fs").Append((int)Math.Round(x.Size * 2));
                 if (Hex(x.Color) != null) rtf.Append("\\cf").Append(colors.IndexOf(x.Color) + 1);
                 if (p.Rtl) rtf.Append("\\rtlch");
-                rtf.Append(' ');
+                // The space only ends a control word. With none before it, it would become part of the text.
+                if (rtf.Length > start) rtf.Append(' ');
                 if (SafeLink(x.Link) && !x.Link!.Contains('"'))
                     rtf.Append("{\\field{\\*\\fldinst{HYPERLINK \"").Append(Escape(x.Link)).Append("\"}}{\\fldrslt{").Append(Escape(x.T)).Append("}}}");
                 else rtf.Append(Escape(x.T));
