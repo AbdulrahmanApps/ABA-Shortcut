@@ -1,0 +1,100 @@
+using System.IO;
+using System.Windows;
+using Forms = System.Windows.Forms;
+
+namespace ABAShortcut;
+
+public partial class App : Application
+{
+    Mutex? single;
+    EventWaitHandle? showSignal;
+    Expander? expander;
+    Forms.NotifyIcon? tray;
+    MainWindow? window;
+    Data data = new();
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        if (e.Args.Length == 3 && e.Args[0] == "--apply-update")
+        {
+            Shutdown(await Updates.ApplyAsync(e.Args[1], int.TryParse(e.Args[2], out var pid) ? pid : 0));
+            return;
+        }
+        if (e.Args.Length == 2 && e.Args[0] == "--updatecheck") { Shutdown(await Updates.LiveTestAsync(Path.GetFullPath(e.Args[1]))); return; }
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => CrashLog.Write(args.ExceptionObject as Exception);
+        if (e.Args.Length == 2 && e.Args[0] == "--selftest") { Shutdown(await SelfTest.RunAsync(Path.GetFullPath(e.Args[1]))); return; }
+
+        single = new Mutex(true, @"Local\ABAShortcut", out var first);
+        showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ABAShortcut.Show");
+        if (!first) { showSignal.Set(); Shutdown(); return; }
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            CrashLog.Write(args.Exception);
+            MessageBox.Show(args.Exception.Message, "ABA Shortcut", MessageBoxButton.OK, MessageBoxImage.Warning);
+            args.Handled = true;
+        };
+        data = Store.Load();
+        Lang.Use(data.Language);
+        expander = new Expander(data);
+        if (!expander.Working)
+        {
+            MessageBox.Show("Windows did not allow ABA Shortcut to watch for shortcuts.", "ABA Shortcut", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1); return;
+        }
+        // Keep the startup entry pointing at this exe if it was moved.
+        if (data.Startup) TrySetStartup();
+
+        using (var icon = GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream)
+            tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize), Text = "ABA Shortcut", Visible = true };
+        tray.MouseUp += (_, args) => { if (args.Button is Forms.MouseButtons.Left or Forms.MouseButtons.Right) OpenWindow(); };
+        if (!data.Seen)
+        {
+            data.Seen = true; Store.Save(data);
+            OpenWindow();
+            tray.ShowBalloonTip(6000, "ABA Shortcut is by the clock", Lang.T("tray"), Forms.ToolTipIcon.Info);
+        }
+        var signal = showSignal;
+        new Thread(() => { while (signal.WaitOne()) Dispatcher.BeginInvoke(OpenWindow); }) { IsBackground = true }.Start();
+    }
+
+    static void TrySetStartup()
+    {
+        try { StartWithWindows.Set(true); }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
+    }
+
+    void OpenWindow()
+    {
+        window ??= new MainWindow(data);
+        window.Show();
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (tray != null) { tray.Visible = false; tray.Dispose(); }
+        expander?.Dispose();
+        single?.Dispose();
+        base.OnExit(e);
+    }
+}
+
+/// <summary>Keeps a short note of unexpected errors. It never holds anything that was typed.</summary>
+static class CrashLog
+{
+    public static void Write(Exception? error)
+    {
+        try
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut");
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, "error.log");
+            if (File.Exists(file) && new FileInfo(file).Length > 200_000) File.Delete(file);
+            File.AppendAllText(file, $"{DateTime.Now:s} {Updates.Current} {error}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+}
