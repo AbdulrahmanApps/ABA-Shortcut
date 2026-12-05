@@ -65,7 +65,7 @@
               <Button Style="{StaticResource Swatch}" Background="#0A7CF0" ToolTip="{DynamicResource s.tip.color}" Click="ColorPicked"/>
               <Button Style="{StaticResource Swatch}" Background="#DC2626" ToolTip="{DynamicResource s.tip.color}" Click="ColorPicked"/>
               <Button Style="{StaticResource Swatch}" Background="#16A34A" ToolTip="{DynamicResource s.tip.color}" Click="ColorPicked"/>
-              <Button Style="{StaticResource Tool}" Content="{DynamicResource s.link}" Click="ShowLink" Margin="8,0,4,6"/>
+              <Button Style="{StaticResource Tool}" Content="{DynamicResource s.link}" Click="ShowLink"/>
               <Button Style="{StaticResource Tool}" Content="{DynamicResource s.plain}" Click="ClearFormatting"/>
             </WrapPanel>
             <DockPanel x:Name="LinkPanel" Visibility="Collapsed" Margin="0,0,0,6">

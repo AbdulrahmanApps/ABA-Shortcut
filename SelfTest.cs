@@ -231,7 +231,11 @@ static class SelfTest
                 var bmp = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 // Drawn through a brush so that the right-to-left window is not saved mirrored.
                 var drawing = new DrawingVisual();
-                using (var dc = drawing.RenderOpen()) dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+                using (var dc = drawing.RenderOpen())
+                {
+                    if (window.FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new MatrixTransform(-1, 0, 0, 1, root.ActualWidth, 0));
+                    dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+                }
                 bmp.Render(drawing);
                 var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
                 using var fs = File.Create(Path.Combine(shots, name + ".png")); enc.Save(fs);
