@@ -3,7 +3,7 @@ using System.Windows.Threading;
 namespace ABAShortcut;
 
 /// <summary>Connects the settings, the zoom window and the input hooks.</summary>
-sealed class Zoomer : IDisposable
+public sealed class Zoomer : IDisposable
 {
     public Config Config { get; }
     public TriggerLogic Logic { get; }
