@@ -36,13 +36,15 @@ public static class Store
     const string FileName = "abashortcut.json";
     static string? Override => Environment.GetEnvironmentVariable("ABA_DATA_DIR");
     static string ExeFolder => Override ?? Path.GetDirectoryName(Environment.ProcessPath)!;
-    static string Fallback => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut");
+    // A second copy lives in Documents\ABA\Shortcut, so the shortcuts are found even if the exe is moved.
+    static string Fallback => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcut");
+    static string Older => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut");
     static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
 
     public static Data Load()
     {
         var places = new List<string> { Path.Combine(ExeFolder, FileName) };
-        if (Override == null) places.Add(Path.Combine(Fallback, FileName));
+        if (Override == null) { places.Add(Path.Combine(Fallback, FileName)); places.Add(Path.Combine(Older, FileName)); }
         // The newest file wins, in case the exe folder became read-only.
         foreach (var file in places.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc))
         {
@@ -86,12 +88,13 @@ public static class Store
 
     public static bool Save(Data data)
     {
-        foreach (var dir in new[] { ExeFolder, Fallback })
+        bool saved = false;
+        foreach (var dir in Override != null ? new[] { ExeFolder } : new[] { ExeFolder, Fallback })
         {
-            try { Directory.CreateDirectory(dir); Write(Path.Combine(dir, FileName), data); return true; }
+            try { Directory.CreateDirectory(dir); Write(Path.Combine(dir, FileName), data); saved = true; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        return false;
+        return saved;
     }
 }
 
