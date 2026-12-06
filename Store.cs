@@ -35,18 +35,23 @@ public static class Store
 {
     const string FileName = "abashortcut.json";
     static string? Override => Environment.GetEnvironmentVariable("ABA_DATA_DIR");
-    static string ExeFolder => Override ?? Path.GetDirectoryName(Environment.ProcessPath)!;
-    // A second copy lives in Documents\ABA\Shortcut, so the shortcuts are found even if the exe is moved.
-    static string Fallback => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcut");
-    static string Older => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut");
+    // The one place shortcuts are saved: Documents\ABA\Shortcuts.
+    static string Main => Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcuts");
+    // Older locations are only read, once, to bring shortcuts over from earlier versions.
+    static IEnumerable<string> Older()
+    {
+        if (Override != null) yield break;
+        yield return Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, FileName);
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcut", FileName);
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut", FileName);
+    }
     static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
 
     public static Data Load()
     {
-        var places = new List<string> { Path.Combine(ExeFolder, FileName) };
-        if (Override == null) { places.Add(Path.Combine(Fallback, FileName)); places.Add(Path.Combine(Older, FileName)); }
-        // The newest file wins, in case the exe folder became read-only.
-        foreach (var file in places.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc))
+        var places = new List<string> { Path.Combine(Main, FileName) };
+        places.AddRange(Older().OrderByDescending(f => File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue));
+        foreach (var file in places.Where(File.Exists))
         {
             try { return Read(file); }
             catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
@@ -88,31 +93,7 @@ public static class Store
 
     public static bool Save(Data data)
     {
-        bool saved = false;
-        foreach (var dir in Override != null ? new[] { ExeFolder } : new[] { ExeFolder, Fallback })
-        {
-            try { Directory.CreateDirectory(dir); Write(Path.Combine(dir, FileName), data); saved = true; }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        }
-        return saved;
-    }
-}
-
-public static class StartWithWindows
-{
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string Name = "ABA Shortcut";
-
-    public static void Set(bool on)
-    {
-        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (on) key.SetValue(Name, $"\"{Environment.ProcessPath}\"");
-        else key.DeleteValue(Name, false);
-    }
-
-    public static bool IsSet()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(Name) != null;
+        try { Directory.CreateDirectory(Main); Write(Path.Combine(Main, FileName), data); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 }
