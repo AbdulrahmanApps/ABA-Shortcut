@@ -44,9 +44,13 @@ jobs:
           [xml]$project = Get-Content ABAShortcut.csproj
           $version = "$($project.Project.PropertyGroup.Version)".Trim()
           Copy-Item "publish/ABAShortcut.exe" "ABAShortcut.exe"
+          $ar1 = -join ([char[]](0x0625,0x0635,0x0644,0x0627,0x062D,0x0020,0x0645,0x0634,0x0643,0x0644,0x0629,0x0020,0x0627,0x062E,0x062A,0x0641,0x0627,0x0621,0x0020,0x0627,0x0644,0x0627,0x062E,0x062A,0x0635,0x0627,0x0631,0x0627,0x062A))
+          $ar2 = -join ([char[]](0x0627,0x0636,0x0627,0x0641,0x0629,0x0020,0x0645,0x0633,0x0627,0x0631,0x0020,0x0644,0x062D,0x0641,0x0638,0x0020,0x0627,0x0644,0x0627,0x062E,0x062A,0x0635,0x0627,0x0631,0x0627,0x062A,0x0020,0x0627,0x0643,0x062B,0x0631,0x0020,0x0627,0x0645,0x0627,0x0646,0x064B,0x0627))
+          $notes = "- Fixed an issue where Shortcuts aren't loaded on run | $ar1`n- Added a default location for shortcuts in documents/ABA/Shortcuts | $ar2"
+          [IO.File]::WriteAllText("notes.md", $notes, (New-Object Text.UTF8Encoding($false)))
           gh release view "v$version" *> $null
-          if ($LASTEXITCODE -eq 0) { gh release upload "v$version" "ABAShortcut.exe" --clobber }
-          else { gh release create "v$version" "ABAShortcut.exe" --title "ABA Shortcut $version" --notes "Your shortcuts are now also saved in Documents\ABA\Shortcut, so they are found even if you move the exe. Download ABAShortcut.exe and run it." --target "${{ github.sha }}" }
+          if ($LASTEXITCODE -eq 0) { gh release upload "v$version" "ABAShortcut.exe" --clobber; gh release edit "v$version" --notes-file notes.md }
+          else { gh release create "v$version" "ABAShortcut.exe" --title "ABA Shortcut $version" --notes-file notes.md --target "${{ github.sha }}" }
       - name: Check that the published update downloads
         shell: pwsh
         run: |
