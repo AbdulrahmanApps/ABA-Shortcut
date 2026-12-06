@@ -36,7 +36,7 @@ public static class Store
     const string FileName = "abashortcut.json";
     static string? Override => Environment.GetEnvironmentVariable("ABA_DATA_DIR");
     // The one place shortcuts are saved: Documents\ABA\Shortcuts.
-    static string Main => Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcuts");
+    static string Home => Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcuts");
     // Older locations are only read, once, to bring shortcuts over from earlier versions.
     static IEnumerable<string> Older()
     {
@@ -49,7 +49,7 @@ public static class Store
 
     public static Data Load()
     {
-        var places = new List<string> { Path.Combine(Main, FileName) };
+        var places = new List<string> { Path.Combine(Home, FileName) };
         places.AddRange(Older().OrderByDescending(f => File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue));
         foreach (var file in places.Where(File.Exists))
         {
@@ -93,7 +93,7 @@ public static class Store
 
     public static bool Save(Data data)
     {
-        try { Directory.CreateDirectory(Main); Write(Path.Combine(Main, FileName), data); return true; }
+        try { Directory.CreateDirectory(Home); Write(Path.Combine(Home, FileName), data); return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 }
