@@ -32,7 +32,9 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             CrashLog.Write(args.Exception);
-            MessageBox.Show(args.Exception.Message, "ABA Shortcut", MessageBoxButton.OK, MessageBoxImage.Warning);
+            // Some errors carry no message, so the kind of error is always shown too.
+            var text = string.IsNullOrWhiteSpace(args.Exception.Message) ? args.Exception.GetType().Name : $"{args.Exception.GetType().Name}: {args.Exception.Message}";
+            MessageBox.Show(text + "\n\n" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut", "error.log"), "ABA Shortcut", MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
         };
         data = Store.Load();

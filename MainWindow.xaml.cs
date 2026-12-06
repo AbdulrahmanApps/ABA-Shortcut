@@ -322,9 +322,17 @@ public partial class MainWindow : Window
         UpdateButton.IsEnabled = false;
         InstallButton.Visibility = PageButton.Visibility = Visibility.Collapsed;
         UpdateText.Text = Lang.T("checking");
-        update = await Updates.CheckAsync();
-        ShowUpdate();
-        UpdateButton.IsEnabled = true;
+        try
+        {
+            update = await Updates.CheckAsync();
+            ShowUpdate();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            CrashLog.Write(ex);
+            UpdateText.Text = string.Format(Lang.T("update.failed"), ex.GetType().Name + ": " + ex.Message);
+        }
+        finally { UpdateButton.IsEnabled = true; }
     }
 
     async void InstallUpdate(object sender, RoutedEventArgs e)
@@ -358,7 +366,8 @@ public partial class MainWindow : Window
     // Closing the window only hides it; the shortcuts keep working from the tray.
     protected override void OnClosing(CancelEventArgs e)
     {
-        Persist();
+        // Hiding must always work, even if saving does not.
+        try { Persist(); } catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); }
         e.Cancel = true;
         Hide();
         base.OnClosing(e);
