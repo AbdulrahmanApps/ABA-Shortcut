@@ -97,3 +97,22 @@ public static class Store
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 }
+
+public static class StartWithWindows
+{
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string Name = "ABA Shortcut";
+
+    public static void Set(bool on)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        if (on) key.SetValue(Name, $"\"{Environment.ProcessPath}\"");
+        else key.DeleteValue(Name, false);
+    }
+
+    public static bool IsSet()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        return key?.GetValue(Name) != null;
+    }
+}
