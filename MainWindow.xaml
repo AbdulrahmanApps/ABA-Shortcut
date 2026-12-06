@@ -27,6 +27,8 @@
         <StackPanel VerticalAlignment="Top">
           <RadioButton x:Name="NavShortcuts" Style="{StaticResource Nav}" GroupName="nav" IsChecked="True" Checked="Navigate" AutomationProperties.Name="Shortcuts">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE765;" Width="28"/><TextBlock Text="{DynamicResource s.nav.shortcuts}"/></StackPanel></RadioButton>
+          <RadioButton x:Name="NavZoom" Style="{StaticResource Nav}" GroupName="nav" Checked="Navigate" AutomationProperties.Name="Zoom">
+            <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE71E;" Width="28"/><TextBlock Text="{DynamicResource s.nav.zoom}"/></StackPanel></RadioButton>
           <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="nav" Checked="Navigate" AutomationProperties.Name="Settings">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" Width="28"/><TextBlock Text="{DynamicResource s.nav.settings}"/></StackPanel></RadioButton>
         </StackPanel>
@@ -95,6 +97,52 @@
         </Grid>
         <StackPanel x:Name="Rows"/>
         <TextBlock x:Name="Empty" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,16"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <ScrollViewer x:Name="ZoomPage" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="ZoomStack" Margin="28,22">
+        <TextBlock Style="{StaticResource Title}" Text="{DynamicResource s.nav.zoom}" Margin="0,0,0,14"/>
+        <TextBlock x:Name="ZoomFailed" Style="{StaticResource Hint}" Foreground="#B91C1C" Text="{DynamicResource s.zoom.failed}" Visibility="Collapsed" Margin="0,0,0,12"/>
+        <StackPanel x:Name="ZoomControls">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource s.zoom.button}"/>
+            <DockPanel Margin="0,10,0,12">
+              <Button x:Name="ChangeButton" DockPanel.Dock="Right" Click="ChangeTrigger"/>
+              <TextBlock x:Name="TriggerText" FontSize="18" Foreground="{StaticResource Accent}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="HoldChip" Style="{StaticResource Chip}" GroupName="mode" Content="{DynamicResource s.zoom.hold}" Click="ZoomSettingChanged"/>
+              <RadioButton x:Name="ToggleChip" Style="{StaticResource Chip}" GroupName="mode" Content="{DynamicResource s.zoom.toggle}" Click="ZoomSettingChanged"/>
+            </StackPanel>
+            <TextBlock x:Name="ModeHint" Style="{StaticResource Hint}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel><TextBlock x:Name="ZoomText" DockPanel.Dock="Right" FontWeight="SemiBold" FlowDirection="LeftToRight"/><TextBlock Style="{StaticResource Heading}" Text="{DynamicResource s.zoom.strength}"/></DockPanel>
+            <Slider x:Name="ZoomSlider" FlowDirection="LeftToRight" Minimum="1.5" Maximum="8" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,8,0,16" ValueChanged="SliderChanged" AutomationProperties.Name="Zoom"/>
+            <DockPanel><TextBlock x:Name="SizeText" DockPanel.Dock="Right" FontWeight="SemiBold" FlowDirection="LeftToRight"/><TextBlock Style="{StaticResource Heading}" Text="{DynamicResource s.zoom.size}"/></DockPanel>
+            <Slider x:Name="SizeSlider" FlowDirection="LeftToRight" Minimum="200" Maximum="640" TickFrequency="20" IsSnapToTickEnabled="True" Margin="0,8,0,16" ValueChanged="SliderChanged" AutomationProperties.Name="Window size"/>
+            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource s.zoom.shape}" Margin="0,0,0,10"/>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="CircleChip" Style="{StaticResource Chip}" GroupName="shape" Content="{DynamicResource s.zoom.circle}" Click="ZoomSettingChanged"/>
+              <RadioButton x:Name="SquareChip" Style="{StaticResource Chip}" GroupName="shape" Content="{DynamicResource s.zoom.square}" Click="ZoomSettingChanged"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource s.zoom.smooth}" Margin="0,8,0,10"/>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="SmoothOff" Style="{StaticResource Chip}" GroupName="smooth" Content="{DynamicResource s.zoom.off}" Click="ZoomSettingChanged"/>
+              <RadioButton x:Name="SmoothNormal" Style="{StaticResource Chip}" GroupName="smooth" Content="{DynamicResource s.zoom.normal}" Click="ZoomSettingChanged"/>
+              <RadioButton x:Name="SmoothStrong" Style="{StaticResource Chip}" GroupName="smooth" Content="{DynamicResource s.zoom.strong}" Click="ZoomSettingChanged"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <CheckBox x:Name="Wheel" Style="{StaticResource Switch}" Content="{DynamicResource s.zoom.wheel}" Click="ZoomSettingChanged"/>
+        </Border>
+        </StackPanel>
+        <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource s.zoom.note}"/>
       </StackPanel>
     </ScrollViewer>
 

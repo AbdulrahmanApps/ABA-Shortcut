@@ -14,11 +14,17 @@ Pick a short code, like `//hello`, and the text you want it to become. You can g
 
 ![ABA Shortcut](screenshots/1-shortcuts.png)
 
+![ABA Shortcut zoom](screenshots/6-zoom.png)
+
 ## Living with it | الاستخدام
+
+It also has the magnifier that used to be ABA Zoom: hold the middle mouse button and a round zoom window follows your pointer. Pick the button, strength, size and shape on the Zoom tab.
 
 It sits quietly by the clock. Click the icon to add or change your shortcuts, switch between English and Arabic, pick a different sign than `//`, back everything up, or have the app start along with Windows.
 
 <div dir="rtl">
+
+وفيه كذلك المكبّر اللي كان اسمه ABA Zoom: اضغط زر الماوس الأوسط وتطلع نافذة تكبير تمشي مع المؤشر، وتغيّر الزر والقوة والحجم والشكل من تبويب التكبير.
 
 يبقى جنب الساعة. اضغط على الأيقونة وتضيف اختصاراتك وتعدّلها، وتبدّل بين العربي والإنجليزي، وتغيّر علامة `//` لشي ثاني، وتحفظ نسخة احتياطية، أو تخليه يشتغل مع ويندوز. ويحتفظ بآخر كم حرف بس في الذاكرة عشان يعرف الاختصار، وما يحفظ ولا يرسل أي شي تكتبه.
 

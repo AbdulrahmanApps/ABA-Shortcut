@@ -221,7 +221,8 @@ static class SelfTest
         await Test("screenshots", async () =>
         {
             var data = Sample();
-            var window = new MainWindow(data) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+            using var zoomer = new Zoomer(new Config());
+            var window = new MainWindow(data, zoomer) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             window.Show();
             async Task Shot(string name)
             {
@@ -246,6 +247,8 @@ static class SelfTest
             Check(data.Shortcuts.Single(s => s.Key == "fmt").Format != null, "formatting lost on save");
             window.Edit(data.Shortcuts.Single(s => s.Key == "fmt"));
             await Shot("2-edit");
+            window.ShowZoom();
+            await Shot("6-zoom");
             window.ShowSettings();
             Check(Credit.IsOn(window.SettingsStack), "credit missing");
             window.SetPrefix(";;"); Check(data.Prefix == ";;", "sign not changed");
@@ -255,8 +258,85 @@ static class SelfTest
             await Shot("4-settings-arabic");
             window.ShowShortcuts();
             await Shot("5-shortcuts-arabic");
+            Check(window.FontFamily.Source.Contains("Tajawal"), "Arabic does not use Tajawal: " + window.FontFamily.Source);
+            window.ShowZoom();
+            await Shot("7-zoom-arabic");
             data.Language = "en"; window.Translate();
+            Check(window.FontFamily.Source == "Segoe UI", "English font changed");
             window.Hide();
+        });
+
+        await Test("zoom settings are saved with the shortcuts", () =>
+        {
+            new Config { Zoom = 4, Size = 400, Circle = false, Mode = "toggle", Kind = "key", Vk = 0x71 }.Save();
+            var c = Config.Load();
+            Check(c.Zoom == 4 && c.Size == 400 && !c.Circle && !c.Hold && c.TriggerName == "F2", c.TriggerName);
+            File.WriteAllText(Path.Combine(work, "abazoom.json"), "{\"zoom\":99,\"size\":5,\"button\":9}");
+            c = Config.Load();
+            Check(c.Zoom == 2.5 && c.Size == 200 && c.Button == 2, "bad values not repaired");
+            return Task.CompletedTask;
+        });
+
+        await Test("zoom: hold, toggle, escape and rebinding", () =>
+        {
+            var c = new Config(); bool visible = false; var seen = new List<ZoomAction>();
+            var t = new TriggerLogic(() => c, () => visible, seen.Add);
+            Check(t.Handle(true, 2, true, false) && t.Handle(true, 2, false, false), "middle button not taken");
+            Check(seen.SequenceEqual([ZoomAction.Show, ZoomAction.Hide]), "hold");
+            Check(!t.Handle(true, 0, true, false) && !t.Handle(false, 0x1B, true, false), "other input taken");
+            seen.Clear(); c.Mode = "toggle"; t.Handle(true, 2, true, false); t.Handle(true, 2, false, false);
+            Check(seen.SequenceEqual([ZoomAction.Toggle]), "toggle");
+            seen.Clear(); visible = true; Check(t.Handle(false, 0x1B, true, false) && t.Handle(false, 0x1B, false, false), "escape");
+            Check(seen.SequenceEqual([ZoomAction.Hide]), "escape hides");
+            t.Recording = true; Check(!t.Handle(true, 0, true, true), "cancel button blocked");
+            t.Handle(false, 0x20, true, false); t.Handle(false, 0x20, false, false);
+            Check(c.Kind == "key" && c.Vk == 0x20 && !t.Recording && c.TriggerName == "Space", "rebind");
+            return Task.CompletedTask;
+        });
+
+        await Test("zoom: real middle button and Esc drive the zoom window", async () =>
+        {
+            using var zoomer = new Zoomer(new Config());
+            Check(zoomer.Working, "magnifier did not start");
+            ZNative.SetCursorPos(500, 400);
+            async Task Wait(bool visible, string what)
+            {
+                for (int i = 0; i < 100 && zoomer.Showing != visible; i++) await Task.Delay(30);
+                Check(zoomer.Showing == visible, what);
+            }
+            ZNative.mouse_event(0x20, 0, 0, 0, IntPtr.Zero); await Wait(true, "did not open");
+            await Task.Delay(300);
+            ZNative.mouse_event(0x40, 0, 0, 0, IntPtr.Zero); await Wait(false, "did not close on release");
+            zoomer.Config.Mode = "toggle";
+            ZNative.mouse_event(0x20, 0, 0, 0, IntPtr.Zero); ZNative.mouse_event(0x40, 0, 0, 0, IntPtr.Zero); await Wait(true, "toggle did not open");
+            ZNative.keybd_event(0x1B, 0, 0, IntPtr.Zero); ZNative.keybd_event(0x1B, 0, 2, IntPtr.Zero); await Wait(false, "Esc did not close");
+        });
+
+        await Test("zoom: every window size, shape and zoom level opens", async () =>
+        {
+            using var zoomer = new Zoomer(new Config { Mode = "toggle" });
+            foreach (var shape in new[] { false, true })
+                for (int size = 200; size <= 640; size += 40)
+                {
+                    zoomer.Config.Circle = shape; zoomer.Config.Size = size; zoomer.Config.Zoom = size % 80 == 0 ? 1.5 : 8;
+                    zoomer.Changed(); zoomer.Open();
+                    await Task.Delay(40);
+                    Check(zoomer.Showing, $"did not open at {size}");
+                }
+        });
+
+        await Test("zoom: scroll wheel changes the zoom while it is open", async () =>
+        {
+            using var zoomer = new Zoomer(new Config { Mode = "toggle" });
+            ZNative.SetCursorPos(900, 500);
+            Check(!zoomer.Logic.Scroll(120, false), "wheel taken while closed");
+            zoomer.Open();
+            ZNative.mouse_event(0x800, 0, 0, 120, IntPtr.Zero);
+            for (int i = 0; i < 100 && zoomer.Config.Zoom == 2.5; i++) await Task.Delay(30);
+            Check(zoomer.Config.Zoom == 3, $"zoom {zoomer.Config.Zoom}");
+            ZNative.mouse_event(0x800, 0, 0, -120, IntPtr.Zero);
+            for (int i = 0; i < 100 && zoomer.Config.Zoom == 3; i++) await Task.Delay(30);
+            Check(zoomer.Config.Zoom == 2.5, $"zoom {zoomer.Config.Zoom}");
         });
 
         log.AppendLine(failures == 0 ? "ALL TESTS PASSED" : $"{failures} TEST(S) FAILED");

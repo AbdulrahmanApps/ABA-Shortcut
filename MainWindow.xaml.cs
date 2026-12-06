@@ -17,11 +17,16 @@ public partial class MainWindow : Window
     Shortcut? editing;
     UpdateResult? update;
     bool directing;
+    readonly Zoomer? zoomer;
+    static readonly FontFamily Tajawal = new(new Uri("pack://application:,,,/"), "./Fonts/#Tajawal, Segoe UI");
+    static readonly FontFamily Segoe = new("Segoe UI");
 
-    public MainWindow(Data data)
+    public MainWindow(Data data, Zoomer? zoomer = null)
     {
         this.data = data;
+        this.zoomer = zoomer;
         InitializeComponent();
+        InitZoom();
         EnglishChip.IsChecked = data.Language != "ar"; ArabicChip.IsChecked = data.Language == "ar";
         EnabledSwitch.IsChecked = data.Enabled; UndoSwitch.IsChecked = data.Undo; SoundSwitch.IsChecked = data.Sound;
         Startup.IsChecked = data.Startup;
@@ -40,6 +45,8 @@ public partial class MainWindow : Window
     void Navigate(object sender, RoutedEventArgs e)
     {
         if (SettingsPage == null) return;
+        if (zoomer != null) { zoomer.Logic.Recording = false; RefreshZoom(); }
+        ZoomPage.Visibility = NavZoom.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ShortcutsPage.Visibility = NavShortcuts.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -49,6 +56,8 @@ public partial class MainWindow : Window
     {
         Lang.Use(data.Language);
         FlowDirection = Lang.Arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        FontFamily = Lang.Arabic ? Tajawal : Segoe;
+        RefreshZoom();
         VersionLabel.Text = string.Format(Lang.T("version"), Updates.Current);
         EditorTitle.Text = Lang.T(editing == null ? "new" : "edit.title");
         if (update == null) UpdateText.Text = string.Format(Lang.T("using"), Updates.Current);
@@ -367,6 +376,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         // Hiding must always work, even if saving does not.
+        if (zoomer != null) { zoomer.Logic.Recording = false; try { zoomer.Flush(); } catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); } }
         try { Persist(); } catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); }
         e.Cancel = true;
         Hide();

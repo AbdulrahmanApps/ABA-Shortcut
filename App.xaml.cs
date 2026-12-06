@@ -9,6 +9,7 @@ public partial class App : Application
     Mutex? single;
     EventWaitHandle? showSignal;
     Expander? expander;
+    Zoomer? zoomer;
     Forms.NotifyIcon? tray;
     MainWindow? window;
     Data data = new();
@@ -23,6 +24,7 @@ public partial class App : Application
         }
         if (e.Args.Length == 2 && e.Args[0] == "--updatecheck") { Shutdown(await Updates.LiveTestAsync(Path.GetFullPath(e.Args[1]))); return; }
         AppDomain.CurrentDomain.UnhandledException += (_, args) => CrashLog.Write(args.ExceptionObject as Exception);
+        ZNative.MagInitialize();
         if (e.Args.Length == 2 && e.Args[0] == "--selftest") { Shutdown(await SelfTest.RunAsync(Path.GetFullPath(e.Args[1]))); return; }
 
         single = new Mutex(true, @"Local\ABAShortcut", out var first);
@@ -45,6 +47,13 @@ public partial class App : Application
             MessageBox.Show("Windows did not allow ABA Shortcut to watch for shortcuts.", "ABA Shortcut", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1); return;
         }
+        // The zoom is optional: if Windows will not start it, the shortcuts keep working.
+        try
+        {
+            zoomer = new Zoomer(Config.Load());
+            if (!zoomer.Working) { zoomer.Dispose(); zoomer = null; }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); zoomer = null; }
         // Keep the startup entry pointing at this exe if it was moved.
         if (data.Startup) TrySetStartup();
 
@@ -69,7 +78,7 @@ public partial class App : Application
 
     void OpenWindow()
     {
-        window ??= new MainWindow(data);
+        window ??= new MainWindow(data, zoomer);
         window.Show();
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();
@@ -78,7 +87,9 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         if (tray != null) { tray.Visible = false; tray.Dispose(); }
+        zoomer?.Dispose();
         expander?.Dispose();
+        ZNative.MagUninitialize();
         single?.Dispose();
         base.OnExit(e);
     }

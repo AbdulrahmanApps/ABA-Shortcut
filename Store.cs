@@ -36,7 +36,7 @@ public static class Store
     const string FileName = "abashortcut.json";
     static string? Override => Environment.GetEnvironmentVariable("ABA_DATA_DIR");
     // The one place shortcuts are saved: Documents\ABA\Shortcuts.
-    static string Home => Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcuts");
+    internal static string Home => Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ABA", "Shortcuts");
     // Older locations are only read, once, to bring shortcuts over from earlier versions.
     static IEnumerable<string> Older()
     {
@@ -106,6 +106,7 @@ public static class StartWithWindows
     public static void Set(bool on)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        key.DeleteValue("ABA ZOOM", false);   // the zoom is part of this app now
         if (on) key.SetValue(Name, $"\"{Environment.ProcessPath}\"");
         else key.DeleteValue(Name, false);
     }
