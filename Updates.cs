@@ -68,8 +68,10 @@ public static class Updates
                 return Evaluate(location[(location.LastIndexOf('/') + 1)..], current);
             return new(false, $"GitHub answered with error {(int)response.StatusCode}. Try again later.");
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
+            // Any failure, from a proxy or a security program for example, must end with a message and not leave the check hanging.
+            CrashLog.Write(e);
             return new(false, "Couldn't reach GitHub. Check your internet connection and try again.");
         }
     }
