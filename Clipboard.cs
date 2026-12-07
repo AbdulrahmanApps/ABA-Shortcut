@@ -83,8 +83,8 @@ public sealed class ClipService : IDisposable
         this.data = data;
         History = ClipHistory.Load(File_);
         History.Purge(data.ClipKeep, DateTime.Now);
-        purge.Tick += (_, _) => { if (History.Purge(data.ClipKeep, DateTime.Now) > 0) { Flush(); Changed?.Invoke(); } };
-        save.Tick += (_, _) => Flush();
+        purge.Tick += (_, _) => Guard(() => { if (History.Purge(data.ClipKeep, DateTime.Now) > 0) { Flush(); Changed?.Invoke(); } });
+        save.Tick += (_, _) => Guard(Flush);
         purge.Start();
         Apply();
     }
@@ -137,9 +137,15 @@ public sealed class ClipService : IDisposable
         catch (Exception e) when (e is not OutOfMemoryException) { CrashLog.Write(e); }
     }
 
+    static void Guard(Action action)
+    {
+        try { action(); }
+        catch (Exception e) when (e is not OutOfMemoryException) { CrashLog.Write(e); }
+    }
+
     void SaveSoon() { save.Stop(); save.Start(); }
 
-    public void Flush() { save.Stop(); History.Save(File_); }
+    public void Flush() { save.Stop(); Guard(() => History.Save(File_)); }
 
     public void Remove(ClipItem item) { History.Items.Remove(item); Flush(); Changed?.Invoke(); }
     public void Clear() { History.Items.Clear(); Flush(); Changed?.Invoke(); }

@@ -37,6 +37,8 @@ public partial class App : Application
             CrashLog.Write(args.Exception);
             // Some errors carry no message, so the kind of error is always shown too.
             var text = string.IsNullOrWhiteSpace(args.Exception.Message) ? args.Exception.GetType().Name : $"{args.Exception.GetType().Name}: {args.Exception.Message}";
+            var where = args.Exception.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("ABAShortcut"))?.Trim();
+            if (where != null) text += "\n" + (where.Length > 160 ? where[..160] : where);
             MessageBox.Show(text + "\n\n" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ABA Shortcut", "error.log"), "ABA Shortcut", MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
         };

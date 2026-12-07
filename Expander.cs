@@ -187,6 +187,12 @@ sealed class Expander : IDisposable
 
     void Undo(Done done)
     {
+        try { UndoCore(done); }
+        catch (Exception e) when (e is not OutOfMemoryException) { CrashLog.Write(e); }
+    }
+
+    void UndoCore(Done done)
+    {
         var keys = new Keys();
         if (done.Text.Format != null) keys.With(0x11, 0x5A);   // Ctrl+Z takes back the paste
         else for (int i = 0; i < done.Text.Plain.Count(c => !char.IsLowSurrogate(c)); i++) keys.Tap(0x08);
@@ -230,7 +236,7 @@ sealed class Expander : IDisposable
             restore.Start();
             return true;
         }
-        catch (ExternalException e) { CrashLog.Write(e); return false; }   // typed plainly instead
+        catch (Exception e) when (e is not OutOfMemoryException) { CrashLog.Write(e); return false; }   // typed plainly instead
     }
 
     static IDataObject? Copy(IDataObject? source)
@@ -258,7 +264,7 @@ sealed class Expander : IDisposable
             if (saved != null) Clipboard.SetDataObject(saved, true);
             else Clipboard.Clear();
         }
-        catch (ExternalException e) { CrashLog.Write(e); }
+        catch (Exception e) when (e is not OutOfMemoryException) { CrashLog.Write(e); }
         saved = null;
     }
 

@@ -23,6 +23,12 @@ public partial class MainWindow
     void ClipSettingChanged(object sender, RoutedEventArgs e)
     {
         if (clips == null || !clipReady) return;
+        try { ClipChanged(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); }
+    }
+
+    void ClipChanged()
+    {
         data.ClipEnabled = ClipOn.IsChecked == true;
         foreach (var chip in new[] { KeepHour, KeepDay, KeepWeek, KeepMonth, KeepNever }) if (chip.IsChecked == true) data.ClipKeep = (string)chip.Tag;
         Persist();
@@ -40,6 +46,12 @@ public partial class MainWindow
     void RefreshClip()
     {
         if (clips == null || !clipReady) return;
+        try { RefreshClipCore(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); }
+    }
+
+    void RefreshClipCore()
+    {
         ClipNote.Text = data.ClipEnabled ? "" : Lang.T("clip.paused");
         ClipRows.Children.Clear();
         foreach (var item in clips.History.Items.Take(100)) ClipRows.Children.Add(ClipRow(item));
