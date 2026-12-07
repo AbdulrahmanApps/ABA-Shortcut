@@ -5,7 +5,7 @@ namespace ABAShortcut;
 
 public record Hit(Shortcut Shortcut, string Typed, int Erase);
 
-/// <summary>Remembers the last few typed characters, in memory only, and spots a shortcut the moment it is complete.</summary>
+/// <summary>Remembers the last few typed characters, in memory only, and spots a shortcut when Space is pressed after it.</summary>
 public class Matcher(Func<Data> data)
 {
     const int Keep = 64;
@@ -15,20 +15,25 @@ public class Matcher(Func<Data> data)
 
     public void Backspace() { if (recent.Length > 0) recent.Length--; }
 
-    /// <summary>Takes what one key typed. Erase is how many characters of the shortcut are already on screen.</summary>
+    /// <summary>Takes what one key typed. A shortcut is only replaced when that key is Space, so a short
+    /// shortcut never hides a longer one that starts the same. Erase is how many typed characters to remove.</summary>
     public Hit? Type(string typed)
     {
-        recent.Append(typed);
-        if (recent.Length > Keep) recent.Remove(0, recent.Length - Keep);
+        if (typed != " ")
+        {
+            recent.Append(typed);
+            if (recent.Length > Keep) recent.Remove(0, recent.Length - Keep);
+            return null;
+        }
         var text = recent.ToString();
         var d = data();
         var found = d.Shortcuts.Where(s => text.EndsWith(d.Prefix + s.Key, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(s => s.Key.Length).FirstOrDefault();
-        if (found == null) return null;
+        if (found == null) { recent.Append(' '); return null; }
         var trigger = d.Prefix + found.Key;
         var written = text[^trigger.Length..];
         recent.Clear();
-        return new Hit(found, written, Math.Max(0, trigger.Length - typed.Length));
+        return new Hit(found, written, trigger.Length);
     }
 }
 
@@ -43,10 +48,7 @@ public static class Rules
     /// <summary>Returns the language key of what is wrong with a shortcut sign, or null.</summary>
     public static string? PrefixProblem(string prefix, IReadOnlyList<Shortcut> shortcuts)
     {
-        if (prefix.Length is 0 or > LongestPrefix || prefix.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))) return "bad.prefix";
-        for (int i = 0; i < shortcuts.Count; i++)
-            if (Clash(prefix, shortcuts[i].Key, shortcuts.Where((_, n) => n != i)) != null) return "bad.prefixClash";
-        return null;
+        return prefix.Length is 0 or > LongestPrefix || prefix.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) ? "bad.prefix" : null;
     }
 
     /// <summary>Says what is wrong with a shortcut, or null when it can be saved.</summary>
@@ -61,15 +63,8 @@ public static class Rules
         return clash == null ? null : string.Format(Lang.T("bad.clash"), prefix + clash.Key);
     }
 
-    // Replacement is instant, so a shortcut found before the end of a longer one hides the longer one.
-    static Shortcut? Clash(string prefix, string key, IEnumerable<Shortcut> others) => others.FirstOrDefault(o =>
-        o.Key.Equals(key, StringComparison.OrdinalIgnoreCase) || FiresInside(prefix + key, prefix + o.Key) || FiresInside(prefix + o.Key, prefix + key));
-
-    static bool FiresInside(string small, string big)
-    {
-        int at = big.IndexOf(small, StringComparison.OrdinalIgnoreCase);
-        return at >= 0 && at + small.Length < big.Length;
-    }
+    // Replacement waits for Space, so only two shortcuts with the very same key clash.
+    static Shortcut? Clash(string prefix, string key, IEnumerable<Shortcut> others) => others.FirstOrDefault(o => o.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Fills in {date}, {time} and {clipboard}, and works out where {cursor} is.</summary>
     public static Ready Prepare(Shortcut s, DateTime now, string clipboard)

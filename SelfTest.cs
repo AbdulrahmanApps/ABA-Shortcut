@@ -42,24 +42,36 @@ static class SelfTest
         };
         Lang.Use("en");
 
-        await Test("replaces the moment the shortcut is complete", () =>
+        await Test("replaces a shortcut when Space is pressed after it", () =>
         {
             var data = Sample();
+            data.Shortcuts.Add(new Shortcut { Key = "pf", Text = "Please find" });
+            data.Shortcuts.Add(new Shortcut { Key = "pfa", Text = "Please find attached" });
+            data.Shortcuts.Add(new Shortcut { Key = "pfr", Text = "Please find the report" });
             var m = new Matcher(() => data);
             foreach (var c in "hi //hell") Check(m.Type(c.ToString()) == null, "fired early");
-            var hit = m.Type("O");
-            Check(hit != null && hit.Shortcut.Text == "Hello" && hit.Erase == 6 && hit.Typed == "//hellO", "no hit");
+            Check(m.Type("O") == null, "fired without Space");
+            var hit = m.Type(" ");
+            Check(hit != null && hit.Shortcut.Text == "Hello" && hit.Erase == 7 && hit.Typed == "//hellO", "no hit");
+            foreach (var c in "//pfa") m.Type(c.ToString());
+            Check(m.Type(" ")?.Shortcut.Key == "pfa", "//pfa");
+            foreach (var c in "//pfr") m.Type(c.ToString());
+            Check(m.Type(" ")?.Shortcut.Key == "pfr", "//pfr");
+            foreach (var c in "//pf") m.Type(c.ToString());
+            Check(m.Type(" ")?.Shortcut.Key == "pf", "//pf");
+            foreach (var c in "//pfx") m.Type(c.ToString());
+            Check(m.Type(" ") == null, "an unknown ending fired");
             foreach (var c in "//sx") m.Type(c.ToString());
-            m.Backspace(); m.Type("i");
-            Check(m.Type("g")?.Shortcut.Key == "sig", "correction with Backspace");
+            m.Backspace(); m.Type("i"); m.Type("g");
+            Check(m.Type(" ")?.Shortcut.Key == "sig", "correction with Backspace");
             foreach (var c in "//si") m.Type(c.ToString());
-            m.Reset();
-            Check(m.Type("g") == null, "fired after reset");
+            m.Reset(); m.Type("g");
+            Check(m.Type(" ") == null, "fired after reset");
             data.Prefix = ";;";
-            foreach (var c in "//hello") Check(m.Type(c.ToString()) == null, "old sign still works");
-            Hit? changed = null;
-            foreach (var c in ";;hello") changed = m.Type(c.ToString());
-            Check(changed != null, "new sign");
+            foreach (var c in "//hello") m.Type(c.ToString());
+            Check(m.Type(" ") == null, "old sign still works");
+            foreach (var c in ";;hello") m.Type(c.ToString());
+            Check(m.Type(" ") != null, "new sign");
             return Task.CompletedTask;
         });
 
@@ -67,7 +79,8 @@ static class SelfTest
         {
             var have = Sample().Shortcuts;
             Check(Rules.Problem("//", "new", "x", have) == null, "good one refused");
-            foreach (var bad in new[] { "", "has space", "HELLO", "hell", "hello2" })
+            Check(Rules.Problem("//", "hell", "x", have) == null && Rules.Problem("//", "hello2", "x", have) == null, "a key that starts like another was refused");
+            foreach (var bad in new[] { "", "has space", "HELLO" })
                 Check(Rules.Problem("//", bad, "x", have) != null, "accepted " + bad);
             Check(Rules.Problem("//", "ok", " ", have) != null, "empty text accepted");
             Check(Rules.PrefixProblem(";;", have) == null, "good sign refused");
@@ -150,26 +163,27 @@ static class SelfTest
                 Check(got == result, $"typed '{typed.Replace("\b", "<back>")}', got '{got}'");
             }
 
-            await Expect("ab //hello", "ab Hello");
-            await Expect("//helx\blo", "Hello");
-            await Expect("//sig", signature);
-            await Expect("//hello there", "Hello there");
-            await Expect("//curx", "AxB");
-            await Expect("//hello\b", "Hell");
+            await Expect("ab //hello ", "ab Hello");
+            await Expect("//helx\blo ", "Hello");
+            await Expect("//sig ", signature);
+            await Expect("//hello  there", "Hello there");
+            await Expect("//hello", "//hello");
+            await Expect("//cur x", "AxB");
+            await Expect("//hello \b", "Hell");
             data.Undo = true;
-            await Expect("//hello\b", "//hello");
+            await Expect("//hello \b", "//hello");
             data.Undo = false;
             data.Prefix = ";;";
-            await Expect(";;hello", "Hello");
+            await Expect(";;hello ", "Hello");
             data.Prefix = "//";
             data.Enabled = false;
-            await Expect("//hello", "//hello");
+            await Expect("//hello ", "//hello ");
             data.Enabled = true;
             using (var self = Process.GetCurrentProcess()) data.Excluded = "other, " + self.ProcessName;
-            await Expect("//hello", "//hello");
+            await Expect("//hello ", "//hello ");
             data.Excluded = "";
             expander.IncludeOwnWindows = false;
-            await Expect("//hello", "//hello");
+            await Expect("//hello ", "//hello ");
             window.Close();
         });
 
@@ -181,7 +195,7 @@ static class SelfTest
             Clipboard.SetText("keep me");
             await Task.Delay(800);
             await Key(0x1B);
-            await Keys("//fmt");
+            await Keys("//fmt ");
             string Text() => new System.Windows.Documents.TextRange(box.Document.ContentStart, box.Document.ContentEnd).Text.Trim();
             for (int i = 0; i < 60 && Text() != "Bold plain"; i++) await Task.Delay(50);
             Check(Text() == "Bold plain", $"got '{Text()}'");

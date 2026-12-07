@@ -4,7 +4,7 @@
 
 Typing the same lines in email after email? ABA Shortcut does it for you.
 
-Pick a short code, like `//hello`, and the text you want it to become. You can give it bold, colours, lists and links if you like, or leave it plain so it takes on the look of whatever you're writing in. The moment you finish typing the code, in your email or almost anywhere else on Windows, your text appears in its place. Longer things like sign-offs work too, in English or Arabic.
+Pick a short code, like `//hello`, and the text you want it to become. You can give it bold, colours, lists and links if you like, or leave it plain so it takes on the look of whatever you're writing in. Type the code and press Space, in your email or almost anywhere else on Windows, and your text appears in its place. Because it waits for Space, `//pf` and `//pfa` can both exist. Longer things like sign-offs work too, in English or Arabic.
 
 <div dir="rtl">
 
@@ -25,6 +25,8 @@ It also has the magnifier that used to be ABA Zoom: hold the middle mouse button
 It sits quietly by the clock. Click the icon to add or change your shortcuts, switch between English and Arabic, pick a different sign than `//`, back everything up, or have the app start along with Windows.
 
 <div dir="rtl">
+
+اكتب الاختصار واضغط مسافة ويتحول للنص، وبهالطريقة تقدر تسوي `//pf` و `//pfa` بدون ما يتعارضون.
 
 وفيه كذلك المكبّر اللي كان اسمه ABA Zoom: اضغط زر الماوس الأوسط وتطلع نافذة تكبير تمشي مع المؤشر، وتغيّر الزر والقوة والحجم والشكل من تبويب التكبير.
 
