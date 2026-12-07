@@ -1,0 +1,34 @@
+using System.Reflection;
+using System.Windows.Media.Imaging;
+
+namespace ABAShortcut;
+
+/// <summary>Loads the parts of .NET that the app needs later, right at the start.
+/// The app can run for days in the tray, and a part that is first needed long after starting could not be found
+/// (the error log showed this for the update check, the window picture and closing). Loaded early, they are already in memory.</summary>
+static class Preload
+{
+    static readonly string[] Parts =
+    [
+        "System.Net.Http", "System.Net.Requests", "System.Net.Primitives", "System.Net.WebClient", "System.Net.Security",
+        "System.Diagnostics.Tracing", "System.Diagnostics.Process", "System.Security.Cryptography", "System.Text.Json",
+        "System.Collections.Specialized", "System.ComponentModel.TypeConverter", "System.Memory", "System.Threading"
+    ];
+
+    public static void Run()
+    {
+        foreach (var part in Parts)
+        {
+            try { Assembly.Load(part); }
+            catch (Exception e) when (e is IOException or BadImageFormatException or ArgumentException) { CrashLog.Write(e); }
+        }
+        try
+        {
+            // Opening the window loads its pictures through the pack address, which needs more of these parts.
+            var logo = BitmapFrame.Create(new Uri("pack://application:,,,/logo.png"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            logo.Freeze();
+            _ = new HttpClient();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { CrashLog.Write(e); }
+    }
+}

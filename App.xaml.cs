@@ -26,6 +26,7 @@ public partial class App : Application
         if (e.Args.Length == 2 && e.Args[0] == "--updatecheck") { Shutdown(await Updates.LiveTestAsync(Path.GetFullPath(e.Args[1]))); return; }
         AppDomain.CurrentDomain.UnhandledException += (_, args) => CrashLog.Write(args.ExceptionObject as Exception);
         ZNative.MagInitialize();
+        Preload.Run();
         if (e.Args.Length == 2 && e.Args[0] == "--selftest") { Shutdown(await SelfTest.RunAsync(Path.GetFullPath(e.Args[1]))); return; }
 
         single = new Mutex(true, @"Local\ABAShortcut", out var first);
