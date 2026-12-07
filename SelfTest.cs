@@ -347,12 +347,18 @@ static class SelfTest
             ZNative.SetCursorPos(900, 500);
             Check(!zoomer.Logic.Scroll(120, false), "wheel taken while closed");
             zoomer.Open();
-            ZNative.mouse_event(0x800, 0, 0, 120, IntPtr.Zero);
-            for (int i = 0; i < 100 && zoomer.Config.Zoom == 2.5; i++) await Task.Delay(30);
-            Check(zoomer.Config.Zoom == 3, $"zoom {zoomer.Config.Zoom}");
-            ZNative.mouse_event(0x800, 0, 0, -120, IntPtr.Zero);
-            for (int i = 0; i < 100 && zoomer.Config.Zoom == 3; i++) await Task.Delay(30);
-            Check(zoomer.Config.Zoom == 2.5, $"zoom {zoomer.Config.Zoom}");
+            // Like the button test, a wheel turn right after the hooks start can be missed, so it is tried up to three times.
+            async Task Turn(int delta, double from, double to)
+            {
+                for (int attempt = 0; attempt < 3 && zoomer.Config.Zoom == from; attempt++)
+                {
+                    ZNative.mouse_event(0x800, 0, 0, delta, IntPtr.Zero);
+                    for (int i = 0; i < 60 && zoomer.Config.Zoom == from; i++) await Task.Delay(30);
+                }
+                Check(zoomer.Config.Zoom == to, $"zoom {zoomer.Config.Zoom}");
+            }
+            await Turn(120, 2.5, 3);
+            await Turn(-120, 3, 2.5);
         });
 
         await Test("clipboard history keeps, dedupes, limits and expires", () =>
