@@ -386,6 +386,7 @@ public partial class MainWindow : Window
         try { Persist(); } catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); }
         e.Cancel = true;
         Hide();
+        MemoryTrim.Soon();
         base.OnClosing(e);
     }
 

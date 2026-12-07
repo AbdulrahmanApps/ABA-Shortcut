@@ -69,6 +69,7 @@ public partial class App : Application
             OpenWindow();
             tray.ShowBalloonTip(6000, "ABA Shortcut is by the clock", Lang.T("tray"), Forms.ToolTipIcon.Info);
         }
+        MemoryTrim.Soon();
         var signal = showSignal;
         new Thread(() => { while (signal.WaitOne()) Dispatcher.BeginInvoke(OpenWindow); }) { IsBackground = true }.Start();
     }
