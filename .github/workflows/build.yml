@@ -24,7 +24,11 @@ jobs:
           $p = Start-Process -FilePath "publish/ABAShortcut.exe" -ArgumentList "--selftest","testresults" -PassThru
           if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "Self test timed out" }
           Get-Content testresults/selftest.log
-          if ($p.ExitCode -ne 0) { throw "Self test failed" }
+          if ($p.ExitCode -ne 0)
+          {
+            foreach ($line in (Get-Content testresults/selftest.log | Where-Object { $_ -like "FAIL*" })) { Write-Host "::error::$($line.Substring(0, [Math]::Min(280, $line.Length)))" }
+            throw "Self test failed"
+          }
       - name: Save screenshots
         shell: pwsh
         run: |
