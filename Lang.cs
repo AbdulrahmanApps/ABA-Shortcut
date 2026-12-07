@@ -92,6 +92,8 @@ public static class Lang
         ["privacy"] = ("Only the last few characters you type are held in memory, to spot a shortcut. They are never saved or sent anywhere.", "تُحفظ آخر أحرف تكتبها في الذاكرة فقط لاكتشاف الاختصار، ولا تُخزَّن أو تُرسل."),
         ["on"] = ("ON", "تشغيل"),
         ["off"] = ("OFF", "إيقاف"),
+        ["tray.open"] = ("Open ABA Shortcut", "فتح ABA Shortcut"),
+        ["tray.quit"] = ("Quit", "إغلاق"),
         ["nav.clip"] = ("Clipboard", "الحافظة"),
         ["clip.on"] = ("Clipboard history is on", "سجل الحافظة يعمل"),
         ["clip.keep"] = ("Delete items after", "حذف العناصر بعد"),

@@ -31,7 +31,7 @@ public partial class App : Application
 
         single = new Mutex(true, @"Local\ABAShortcut", out var first);
         showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ABAShortcut.Show");
-        if (!first) { showSignal.Set(); Shutdown(); return; }
+        if (!first && !TakeOverFromOldCopy(single)) { showSignal.Set(); Shutdown(); return; }
 
         DispatcherUnhandledException += (_, args) =>
         {
@@ -65,7 +65,11 @@ public partial class App : Application
 
         using (var icon = GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream)
             tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize), Text = "ABA Shortcut", Visible = true };
-        tray.MouseUp += (_, args) => { if (args.Button is Forms.MouseButtons.Left or Forms.MouseButtons.Right) OpenWindow(); };
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add(Lang.T("tray.open"), null, (_, _) => OpenWindow());
+        menu.Items.Add(Lang.T("tray.quit"), null, (_, _) => Shutdown());
+        tray.ContextMenuStrip = menu;
+        tray.MouseUp += (_, args) => { if (args.Button == Forms.MouseButtons.Left) OpenWindow(); };
         if (!data.Seen)
         {
             data.Seen = true; Store.Save(data);
@@ -75,6 +79,37 @@ public partial class App : Application
         MemoryTrim.Soon();
         var signal = showSignal;
         new Thread(() => { while (signal.WaitOne()) Dispatcher.BeginInvoke(OpenWindow); }) { IsBackground = true }.Start();
+    }
+
+    /// <summary>A copy that started before this exe file was saved is out of date, and when its exe was replaced while it ran it can fail
+    /// in odd ways. It is closed so that the new exe simply takes over. Returns true when this copy now owns the app.</summary>
+    static bool TakeOverFromOldCopy(Mutex single)
+    {
+        try
+        {
+            var exe = Environment.ProcessPath!;
+            var saved = File.GetLastWriteTimeUtc(exe);
+            bool closed = false;
+            foreach (var other in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
+            {
+                using (other)
+                {
+                    if (other.Id == Environment.ProcessId) continue;
+                    try
+                    {
+                        if (other.StartTime.ToUniversalTime() >= saved) continue;
+                        other.Kill();
+                        other.WaitForExit(3000);
+                        closed = true;
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or NotSupportedException or System.ComponentModel.Win32Exception) { }
+                }
+            }
+            if (!closed) return false;
+            try { return single.WaitOne(3000); }
+            catch (AbandonedMutexException) { return true; }   // the closed copy owned it; now this one does
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     static void TrySetStartup()
