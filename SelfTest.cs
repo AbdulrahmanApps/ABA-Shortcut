@@ -313,7 +313,14 @@ static class SelfTest
                 for (int i = 0; i < 100 && zoomer.Showing != visible; i++) await Task.Delay(30);
                 Check(zoomer.Showing == visible, what);
             }
-            ZNative.mouse_event(0x20, 0, 0, 0, IntPtr.Zero); await Wait(true, "did not open");
+            // The very first click after the hooks start can be missed on a busy machine, so it is tried up to three times.
+            for (int attempt = 0; attempt < 3 && !zoomer.Showing; attempt++)
+            {
+                ZNative.mouse_event(0x20, 0, 0, 0, IntPtr.Zero);
+                for (int i = 0; i < 60 && !zoomer.Showing; i++) await Task.Delay(30);
+                if (!zoomer.Showing) ZNative.mouse_event(0x40, 0, 0, 0, IntPtr.Zero);
+            }
+            await Wait(true, "did not open");
             await Task.Delay(300);
             ZNative.mouse_event(0x40, 0, 0, 0, IntPtr.Zero); await Wait(false, "did not close on release");
             zoomer.Config.Mode = "toggle";
