@@ -10,8 +10,9 @@ public partial class MainWindow
 
     void InitZoom()
     {
-        if (zoomer == null) { ZoomControls.IsEnabled = false; ZoomFailed.Visibility = Visibility.Visible; return; }
+        if (zoomer == null) { ZoomControls.IsEnabled = ZoomOn.IsEnabled = false; ZoomFailed.Visibility = Visibility.Visible; return; }
         var c = zoomer.Config;
+        ZoomOn.IsChecked = c.Enabled;
         HoldChip.IsChecked = c.Hold; ToggleChip.IsChecked = !c.Hold;
         CircleChip.IsChecked = c.Circle; SquareChip.IsChecked = !c.Circle;
         ZoomSlider.Value = c.Zoom; SizeSlider.Value = c.Size;
@@ -56,7 +57,8 @@ public partial class MainWindow
         if (zoomer == null) return;
         var c = zoomer.Config;
         var mode = HoldChip.IsChecked == true ? "hold" : "toggle";
-        if (mode != c.Mode) zoomer.Close();
+        c.Enabled = ZoomOn.IsChecked == true;
+        if (mode != c.Mode || !c.Enabled) zoomer.Close();
         c.Mode = mode;
         c.Circle = CircleChip.IsChecked == true;
         c.Smoothing = SmoothOff.IsChecked == true ? "off" : SmoothStrong.IsChecked == true ? "strong" : "normal";

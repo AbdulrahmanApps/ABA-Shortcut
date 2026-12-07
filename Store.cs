@@ -28,6 +28,10 @@ public class Data
     /// <summary>Program names where shortcuts stay off, separated by commas.</summary>
     public string Excluded { get; set; } = "";
     public bool Seen { get; set; }
+    /// <summary>Whether the clipboard history is recording.</summary>
+    public bool ClipEnabled { get; set; } = true;
+    /// <summary>How long copied items are kept: hour, day, week, month or never.</summary>
+    public string ClipKeep { get; set; } = "day";
 }
 
 /// <summary>Shortcuts live in a file next to the exe, so the app stays portable.</summary>
@@ -82,6 +86,7 @@ public static class Store
         if (string.IsNullOrWhiteSpace(data.Prefix) || data.Prefix.Length > Rules.LongestPrefix) data.Prefix = "//";
         if (data.Language != "ar") data.Language = "en";
         data.Excluded ??= "";
+        if (ClipHistory.Span(data.ClipKeep) == null && data.ClipKeep != "never") data.ClipKeep = "day";
         return data;
     }
 

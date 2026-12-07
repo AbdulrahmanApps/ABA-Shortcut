@@ -18,15 +18,18 @@ public partial class MainWindow : Window
     UpdateResult? update;
     bool directing;
     readonly Zoomer? zoomer;
+    readonly ClipService? clips;
     static readonly FontFamily Tajawal = new(new Uri("pack://application:,,,/"), "./Fonts/#Tajawal, Segoe UI");
     static readonly FontFamily Segoe = new("Segoe UI");
 
-    public MainWindow(Data data, Zoomer? zoomer = null)
+    public MainWindow(Data data, Zoomer? zoomer = null, ClipService? clips = null)
     {
         this.data = data;
         this.zoomer = zoomer;
+        this.clips = clips;
         InitializeComponent();
         InitZoom();
+        InitClip();
         EnglishChip.IsChecked = data.Language != "ar"; ArabicChip.IsChecked = data.Language == "ar";
         EnabledSwitch.IsChecked = data.Enabled; UndoSwitch.IsChecked = data.Undo; SoundSwitch.IsChecked = data.Sound;
         Startup.IsChecked = data.Startup;
@@ -47,6 +50,8 @@ public partial class MainWindow : Window
         if (SettingsPage == null) return;
         if (zoomer != null) { zoomer.Logic.Recording = false; RefreshZoom(); }
         ZoomPage.Visibility = NavZoom.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ClipPage.Visibility = NavClip.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (ClipPage.Visibility == Visibility.Visible) RefreshClip();
         ShortcutsPage.Visibility = NavShortcuts.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -58,6 +63,7 @@ public partial class MainWindow : Window
         FlowDirection = Lang.Arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         FontFamily = Lang.Arabic ? Tajawal : Segoe;
         RefreshZoom();
+        RefreshClip();
         VersionLabel.Text = string.Format(Lang.T("version"), Updates.Current);
         EditorTitle.Text = Lang.T(editing == null ? "new" : "edit.title");
         if (update == null) UpdateText.Text = string.Format(Lang.T("using"), Updates.Current);

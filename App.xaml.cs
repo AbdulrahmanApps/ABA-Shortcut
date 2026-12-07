@@ -10,6 +10,7 @@ public partial class App : Application
     EventWaitHandle? showSignal;
     Expander? expander;
     Zoomer? zoomer;
+    ClipService? clips;
     Forms.NotifyIcon? tray;
     MainWindow? window;
     Data data = new();
@@ -54,6 +55,8 @@ public partial class App : Application
             if (!zoomer.Working) { zoomer.Dispose(); zoomer = null; }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); zoomer = null; }
+        try { clips = new ClipService(data); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { CrashLog.Write(ex); clips = null; }
         // Keep the startup entry pointing at this exe if it was moved.
         if (data.Startup) TrySetStartup();
 
@@ -78,7 +81,7 @@ public partial class App : Application
 
     void OpenWindow()
     {
-        window ??= new MainWindow(data, zoomer);
+        window ??= new MainWindow(data, zoomer, clips);
         window.Show();
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();
@@ -87,6 +90,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         if (tray != null) { tray.Visible = false; tray.Dispose(); }
+        clips?.Dispose();
         zoomer?.Dispose();
         expander?.Dispose();
         ZNative.MagUninitialize();

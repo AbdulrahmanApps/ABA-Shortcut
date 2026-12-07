@@ -222,7 +222,12 @@ static class SelfTest
         {
             var data = Sample();
             using var zoomer = new Zoomer(new Config());
-            var window = new MainWindow(data, zoomer) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+            using var clips = new ClipService(data);
+            clips.History.Items.Clear();
+            clips.History.Add("Thanks for your email. I will reply by Thursday.", DateTime.Now.AddMinutes(-3));
+            clips.History.Add("https://github.com/AbdulrahmanApps", DateTime.Now.AddMinutes(-40));
+            clips.History.Add("مرحباً، شكراً لتواصلك معنا. سنرد عليك قريباً.", DateTime.Now.AddHours(-5));
+            var window = new MainWindow(data, zoomer, clips) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             window.Show();
             async Task Shot(string name)
             {
@@ -249,6 +254,8 @@ static class SelfTest
             await Shot("2-edit");
             window.ShowZoom();
             await Shot("6-zoom");
+            window.ShowClipboard();
+            await Shot("8-clipboard");
             window.ShowSettings();
             Check(Credit.IsOn(window.SettingsStack), "credit missing");
             window.SetPrefix(";;"); Check(data.Prefix == ";;", "sign not changed");
@@ -261,6 +268,8 @@ static class SelfTest
             Check(window.FontFamily.Source.Contains("Tajawal"), "Arabic does not use Tajawal: " + window.FontFamily.Source);
             window.ShowZoom();
             await Shot("7-zoom-arabic");
+            window.ShowClipboard();
+            await Shot("9-clipboard-arabic");
             data.Language = "en"; window.Translate();
             Check(window.FontFamily.Source == "Segoe UI", "English font changed");
             window.Hide();
@@ -337,6 +346,69 @@ static class SelfTest
             ZNative.mouse_event(0x800, 0, 0, -120, IntPtr.Zero);
             for (int i = 0; i < 100 && zoomer.Config.Zoom == 3; i++) await Task.Delay(30);
             Check(zoomer.Config.Zoom == 2.5, $"zoom {zoomer.Config.Zoom}");
+        });
+
+        await Test("clipboard history keeps, dedupes, limits and expires", () =>
+        {
+            var h = new ClipHistory(); var now = new DateTime(2026, 12, 7, 12, 0, 0);
+            Check(h.Add("one", now.AddHours(-30)) && h.Add("two", now.AddMinutes(-90)) && h.Add("three", now), "not added");
+            Check(!h.Add("   ", now) && !h.Add("", now) && !h.Add(new string('x', ClipHistory.MaxChars + 1), now), "bad text accepted");
+            h.Add("one", now.AddMinutes(-1));
+            Check(h.Items.Select(i => i.Text).SequenceEqual(["one", "three", "two"]), "copying again moves it to the top, once");
+            for (int i = 0; i < 150; i++) h.Add("item " + i, now);
+            Check(h.Items.Count == ClipHistory.Max && h.Items[0].Text == "item 149", "limit");
+            var g = new ClipHistory(); g.Add("old", now.AddHours(-30)); g.Add("mid", now.AddMinutes(-90)); g.Add("new", now.AddMinutes(-5));
+            Check(g.Purge("never", now) == 0 && g.Items.Count == 3, "never");
+            Check(g.Purge("month", now) == 0, "month");
+            Check(g.Purge("day", now) == 1 && g.Items.Count == 2, "day");
+            Check(g.Purge("hour", now) == 1 && g.Items.Single().Text == "new", "hour");
+            var file = Path.Combine(work, "clip-test.json");
+            Check(g.Save(file) && ClipHistory.Load(file).Items.Single().Text == "new", "saved list");
+            File.WriteAllText(file, "not json");
+            Check(ClipHistory.Load(file).Items.Count == 0, "damaged file");
+            return Task.CompletedTask;
+        });
+
+        await Test("clipboard history settings are saved", () =>
+        {
+            var d = Sample(); d.ClipEnabled = false; d.ClipKeep = "week";
+            Check(Store.Save(d), "not saved");
+            var back = Store.Load(); Check(!back.ClipEnabled && back.ClipKeep == "week", "settings lost");
+            File.WriteAllText(Path.Combine(work, "abashortcut.json"), "{\"ClipKeep\":\"forever\",\"Shortcuts\":[{\"Key\":\"a\",\"Text\":\"b\"}]}");
+            back = Store.Load(); Check(back.ClipKeep == "day" && back.ClipEnabled, "bad keep time not repaired");
+            return Task.CompletedTask;
+        });
+
+        await Test("the real clipboard fills the history", async () =>
+        {
+            var d = Sample(); d.ClipEnabled = true; d.ClipKeep = "day";
+            using var clips = new ClipService(d);
+            clips.History.Items.Clear();
+            Check(clips.Listening, "not listening");
+            async Task Copy(string text)
+            {
+                for (int i = 0; i < 10; i++) { try { Clipboard.SetText(text); break; } catch (ExternalException) { await Task.Delay(50); } }
+            }
+            await Copy("first thing");
+            for (int i = 0; i < 100 && clips.History.Items.Count == 0; i++) await Task.Delay(30);
+            Check(clips.History.Items.FirstOrDefault()?.Text == "first thing", "copy not noticed");
+            d.ClipEnabled = false; clips.Apply();
+            Check(!clips.Listening, "still listening when off");
+            await Copy("not recorded"); await Task.Delay(400);
+            Check(clips.History.Items.All(i => i.Text != "not recorded"), "recorded while off");
+            d.ClipEnabled = true; clips.Apply(); Check(clips.Listening, "did not start again");
+        });
+
+        await Test("zoom can be turned off", () =>
+        {
+            var c = new Config { Enabled = false }; var seen = new List<ZoomAction>();
+            var t = new TriggerLogic(() => c, () => true, seen.Add);
+            Check(!t.Handle(true, 2, true, false) && !t.Handle(true, 2, false, false) && !t.Scroll(120, false) && seen.Count == 0, "zoom reacted while off");
+            c.Enabled = true; t.Handle(true, 2, true, false); t.Handle(true, 2, false, false);
+            Check(seen.Count > 0, "zoom does not react when on");
+            new Config { Enabled = false }.Save();
+            Check(!Config.Load().Enabled, "off not saved");
+            return Task.CompletedTask;
         });
 
         log.AppendLine(failures == 0 ? "ALL TESTS PASSED" : $"{failures} TEST(S) FAILED");

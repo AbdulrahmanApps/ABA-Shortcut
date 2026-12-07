@@ -29,6 +29,8 @@
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE765;" Width="28"/><TextBlock Text="{DynamicResource s.nav.shortcuts}"/></StackPanel></RadioButton>
           <RadioButton x:Name="NavZoom" Style="{StaticResource Nav}" GroupName="nav" Checked="Navigate" AutomationProperties.Name="Zoom">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE71E;" Width="28"/><TextBlock Text="{DynamicResource s.nav.zoom}"/></StackPanel></RadioButton>
+          <RadioButton x:Name="NavClip" Style="{StaticResource Nav}" GroupName="nav" Checked="Navigate" AutomationProperties.Name="Clipboard">
+            <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8C8;" Width="28"/><TextBlock Text="{DynamicResource s.nav.clip}"/></StackPanel></RadioButton>
           <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="nav" Checked="Navigate" AutomationProperties.Name="Settings">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" Width="28"/><TextBlock Text="{DynamicResource s.nav.settings}"/></StackPanel></RadioButton>
         </StackPanel>
@@ -103,6 +105,9 @@
     <ScrollViewer x:Name="ZoomPage" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
       <StackPanel x:Name="ZoomStack" Margin="28,22">
         <TextBlock Style="{StaticResource Title}" Text="{DynamicResource s.nav.zoom}" Margin="0,0,0,14"/>
+        <Border Style="{StaticResource Card}">
+          <CheckBox x:Name="ZoomOn" Style="{StaticResource Switch}" Content="{DynamicResource s.zoom.on}" Click="ZoomSettingChanged"/>
+        </Border>
         <TextBlock x:Name="ZoomFailed" Style="{StaticResource Hint}" Foreground="#B91C1C" Text="{DynamicResource s.zoom.failed}" Visibility="Collapsed" Margin="0,0,0,12"/>
         <StackPanel x:Name="ZoomControls">
         <Border Style="{StaticResource Card}">
@@ -143,6 +148,32 @@
         </Border>
         </StackPanel>
         <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource s.zoom.note}"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <ScrollViewer x:Name="ClipPage" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="28,22">
+        <TextBlock Style="{StaticResource Title}" Text="{DynamicResource s.nav.clip}" Margin="0,0,0,14"/>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <CheckBox x:Name="ClipOn" Style="{StaticResource Switch}" Content="{DynamicResource s.clip.on}" Click="ClipSettingChanged" Margin="0,0,0,14"/>
+            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource s.clip.keep}" Margin="0,0,0,10"/>
+            <WrapPanel>
+              <RadioButton x:Name="KeepHour" Style="{StaticResource Chip}" GroupName="keep" Tag="hour" Content="{DynamicResource s.clip.hour}" Click="ClipSettingChanged"/>
+              <RadioButton x:Name="KeepDay" Style="{StaticResource Chip}" GroupName="keep" Tag="day" Content="{DynamicResource s.clip.day}" Click="ClipSettingChanged"/>
+              <RadioButton x:Name="KeepWeek" Style="{StaticResource Chip}" GroupName="keep" Tag="week" Content="{DynamicResource s.clip.week}" Click="ClipSettingChanged"/>
+              <RadioButton x:Name="KeepMonth" Style="{StaticResource Chip}" GroupName="keep" Tag="month" Content="{DynamicResource s.clip.month}" Click="ClipSettingChanged"/>
+              <RadioButton x:Name="KeepNever" Style="{StaticResource Chip}" GroupName="keep" Tag="never" Content="{DynamicResource s.clip.never}" Click="ClipSettingChanged"/>
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource s.clip.privacy}" Margin="0,10,0,0"/>
+          </StackPanel>
+        </Border>
+        <DockPanel Margin="0,4,0,10">
+          <Button DockPanel.Dock="Right" Content="{DynamicResource s.clip.clear}" Click="ClipClear" Margin="8,0,0,0"/>
+          <TextBlock x:Name="ClipNote" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel x:Name="ClipRows"/>
+        <TextBlock x:Name="ClipEmpty" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,16"/>
       </StackPanel>
     </ScrollViewer>
 

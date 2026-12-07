@@ -201,6 +201,9 @@ sealed class Expander : IDisposable
         timer.Start();
     }
 
+    /// <summary>When this app last wrote to the clipboard itself, so the clipboard history can ignore it.</summary>
+    internal static long LastClipboardWrite;
+
     static string ClipboardText()
     {
         try { return Clipboard.ContainsText() ? Clipboard.GetText() : ""; }
@@ -219,6 +222,7 @@ sealed class Expander : IDisposable
             content.SetData(DataFormats.Html, Rich.ClipboardHtml(Rich.Html(text.Format!)));
             // Keeps this passing copy out of clipboard history.
             content.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream(new byte[4]));
+            LastClipboardWrite = Environment.TickCount64;
             Clipboard.SetDataObject(content, true);
             restore?.Stop();
             restore = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
@@ -250,6 +254,7 @@ sealed class Expander : IDisposable
         restore?.Stop();
         try
         {
+            LastClipboardWrite = Environment.TickCount64;
             if (saved != null) Clipboard.SetDataObject(saved, true);
             else Clipboard.Clear();
         }

@@ -7,6 +7,8 @@ namespace ABAShortcut;
 
 public class Config
 {
+    /// <summary>Whether the zoom reacts to its button at all.</summary>
+    [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
     [JsonPropertyName("kind")] public string Kind { get; set; } = "mouse";
     [JsonPropertyName("vk")] public int Vk { get; set; }
     /// <summary>0 left, 1 right, 2 middle, 3 and 4 the side buttons.</summary>
@@ -84,7 +86,7 @@ public class TriggerLogic(Func<Config> config, Func<bool> zoomVisible, Action<Zo
     /// <summary>The scroll wheel changes the zoom while it is open, and is then kept from other apps.</summary>
     public bool Scroll(int delta, bool overOwnWindow)
     {
-        if (delta == 0 || overOwnWindow || Recording || !config().Wheel || !zoomVisible()) return false;
+        if (delta == 0 || overOwnWindow || Recording || !config().Enabled || !config().Wheel || !zoomVisible()) return false;
         act(delta > 0 ? ZoomAction.ZoomIn : ZoomAction.ZoomOut);
         return true;
     }
@@ -104,6 +106,7 @@ public class TriggerLogic(Func<Config> config, Func<bool> zoomVisible, Action<Zo
             held.Remove(id);           // a mouse release was missed
         }
         var c = config();
+        if (!c.Enabled && !Recording) return false;
         if (Recording)
         {
             if (mouse && code == 0 && overOwnWindow) return false;
